@@ -3,7 +3,7 @@ export function ExternalLinks() {
     <div className="card external-resources-card">
       <h2>External Resources & Community Links</h2>
       <p className="resources-intro">
-        Explore nomic leaderboards, guides, reddit communities, Wikipedia documentation, and infrastructure backing IntroNomic.
+        Explore nomic leaderboards, guides, reddit communities, Wikipedia documentation, and infrastructure backing NomicHub.
       </p>
 
       <div className="resources-grid">
@@ -50,7 +50,7 @@ export function ExternalLinks() {
         <div className="resource-item">
           <h3>💻 GitHub Code Repository</h3>
           <p>Check out the source code, inspect analysis utility functions, contribute ruleset definitions, or file issues on the official GitHub repository for this project.</p>
-          <a href="https://github.com/cieok/nomicinfra" target="_blank" rel="noreferrer" className="resource-link">
+          <a href="https://github.com/cieok/nomichub" target="_blank" rel="noreferrer" className="resource-link">
             View Repository on GitHub ↗
           </a>
         </div>
