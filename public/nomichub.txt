@@ -1,1 +1,3 @@
+NomicHub releset template
+One Rule:
 Any player can create a new nomic game at any time.
