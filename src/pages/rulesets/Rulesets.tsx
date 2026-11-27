@@ -7,7 +7,7 @@ import {
 } from './sections/rulesetAnalysis';
 import { getDateColor, formatRelativeAge } from '../../utils/dateUtils';
 import { useRulesetData } from './sections/useRulesetData';
-import { useManifest } from './sections/useManifest';
+import { useManifest } from '../../useManifest';
 
 interface PlayerCountParts {
   oldest: number;
