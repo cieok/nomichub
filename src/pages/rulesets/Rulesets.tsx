@@ -4,10 +4,10 @@ import {
   calculateJaccardSimilarity,
   formatSizeComparison,
   getDistinctTopWords,
-} from '../utils/rulesetAnalysis';
-import { getDateColor, formatRelativeAge } from '../utils/dateUtils';
-import { useRulesetData } from '../useRulesetData';
-import { useManifest } from '../useManifest';
+} from './sections/rulesetAnalysis';
+import { getDateColor, formatRelativeAge } from '../../utils/dateUtils';
+import { useRulesetData } from './sections/useRulesetData';
+import { useManifest } from './sections/useManifest';
 
 interface PlayerCountParts {
   oldest: number;
