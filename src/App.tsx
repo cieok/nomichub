@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import Dice from './components/Dice';
-import ExternalLinks from './components/ExternalLinks';
-import { RulesetAnalysisView } from './components/RulesetAnalysisView';
+import Dice from './pages/Dice';
+import ExternalLinks from './pages/ExternalLinks';
+import { RulesetAnalysisView } from './pages/RulesetAnalysisView';
 
 const getSectionFromPath = (path: string): 'rulesets' | 'dice' | 'links' => {
   const cleanPath = path.toLowerCase();
