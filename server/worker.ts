@@ -70,36 +70,6 @@ async function handleRouting(request: Request, env: Env, url: URL): Promise<Resp
     }
   }
 
-  // --- Dynamic Query Parameter Players API route: /api/players?id={id} ---
-  if (url.pathname === '/api/players') {
-    const id = url.searchParams.get('id');
-
-    if (!id || !/^[a-z0-9_-]+$/.test(id)) {
-      return Response.json({ error: 'Valid id parameter is required' }, { status: 400 });
-    }
-
-    const kvKey = `${id}_players`; // e.g. 'agora' -> 'agora_players'
-
-    try {
-      const playerCountStr = await env.MY_KV.get(kvKey);
-
-      if (playerCountStr !== null) {
-        const playerCount = parseInt(playerCountStr, 10);
-        return Response.json({ players: playerCount }, {
-          status: 200,
-          headers: {
-            'Cache-Control': 'public, max-age=3600',
-          },
-        });
-      }
-
-      return Response.json({ error: `${id} player count not found in KV` }, { status: 404 });
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      return Response.json({ error: `Failed to read ${id} players from KV`, details: errorMessage }, { status: 500 });
-    }
-  }
-
   // --- Update All Player Counts API route: /api/update-players ---
   if (url.pathname === '/api/update-players') {
     if (request.method !== 'POST') {
@@ -518,7 +488,6 @@ async function updateAgoraPlayers(env: Env) {
 
   if (playerMatch && playerMatch[1]) {
     const playerCount = parseInt(playerMatch[1], 10);
-    await env.MY_KV.put('agora_players', playerCount.toString());
     await updateManifest(env, 'agora', { players: playerCount });
     console.log(`Successfully updated Agora player count to KV and manifest: ${playerCount}`);
   } else {
@@ -542,7 +511,6 @@ async function updateNomicronPlayers(env: Env) {
 
   if (match && match[1]) {
     const playerCount = parseInt(match[1], 10);
-    await env.MY_KV.put('nomicron_players', playerCount.toString());
     await updateManifest(env, 'nomicron', { players: playerCount });
     console.log(`Successfully updated Nomicron player count to KV and manifest: ${playerCount}`);
   } else {
@@ -566,7 +534,6 @@ async function updateBlogNomicPlayers(env: Env) {
 
   if (match && match[1]) {
     const playerCount = parseInt(match[1], 10);
-    await env.MY_KV.put('blognomic_players', playerCount.toString());
     await updateManifest(env, 'blognomic', { players: playerCount });
     console.log(`Successfully updated BlogNomic player count to KV and manifest: ${playerCount}`);
   } else {
