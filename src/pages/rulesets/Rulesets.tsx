@@ -14,6 +14,66 @@ interface PlayerCountParts {
   diff: number | null;
 }
 
+const MAX_BAR_HEIGHT_PX = 48;
+
+const extractNgrams = (content: string, n: number): Map<string, number> => {
+  const tokens = content
+    .toLowerCase()
+    .replace(/[^\w\s]/g, '')
+    .split(/\s+/)
+    .filter((w) => w.length > 1 && !/\d/.test(w) && !w.startsWith('http'));
+
+  const counts = new Map<string, number>();
+  for (let i = 0; i <= tokens.length - n; i++) {
+    const ngram = tokens.slice(i, i + n).join(' ');
+    counts.set(ngram, (counts.get(ngram) || 0) + 1);
+  }
+  return counts;
+};
+
+const getPlayerCountParts = (counts?: number[]): PlayerCountParts | null => {
+  if (!Array.isArray(counts) || counts.length === 0) return null;
+  const oldest = counts[0];
+  if (counts.length === 1) {
+    return { oldest, diff: null };
+  }
+  const latest = counts[counts.length - 1];
+  return { oldest, diff: latest - oldest };
+};
+
+const renderPlayerCountDisplay = (parts: PlayerCountParts | null) => {
+  if (!parts) return null;
+  if (parts.diff === null) {
+    return <>{parts.oldest}</>;
+  }
+
+  const isPositive = parts.diff >= 0;
+  const sign = isPositive ? '+' : '-';
+  const deltaValue = Math.abs(parts.diff);
+  const deltaColor = isPositive ? '#16a34a' : '#dc2626';
+
+  return (
+    <>
+      {parts.oldest}{' '}
+      <span style={{ color: deltaColor, fontWeight: 600 }}>
+        {sign}
+        <span style={{ marginLeft: '0.12em' }}>{deltaValue}</span>
+      </span>
+    </>
+  );
+};
+
+const getColumnTooltip = (indexFromEnd: number, count: number) => {
+  const playerLabel = count === 1 ? 'player' : 'players';
+  if (indexFromEnd === 0) {
+    return `${count} active ${playerLabel} (latest update)`;
+  }
+  if (indexFromEnd === 1) {
+    return `${count} active ${playerLabel} (1 week older than latest update)`;
+  }
+  return `${count} active ${playerLabel} (${indexFromEnd} weeks older than latest update)`;
+};
+
 export function RulesetAnalysisView() {
   const { rulesets, dataMap } = useRulesetData();
   const { manifest } = useManifest();
@@ -26,12 +86,13 @@ export function RulesetAnalysisView() {
   const [similarityFilter, setSimilarityFilter] = useState<'All' | 'Games' | 'Templates'>('All');
   const [phraseLength, setPhraseLength] = useState<number>(1);
 
-  const groupedRulesets = useMemo(() => {
-    return {
+  const groupedRulesets = useMemo(
+    () => ({
       Games: rulesets.filter((r) => r.category === 'Games'),
       Templates: rulesets.filter((r) => r.category === 'Templates'),
-    };
-  }, [rulesets]);
+    }),
+    [rulesets]
+  );
 
   const maxRulesetWords = useMemo(() => {
     let max = 0;
@@ -48,7 +109,8 @@ export function RulesetAnalysisView() {
     let max = 0;
     rulesets.forEach((r) => {
       const counts = manifest[r.id]?.player_counts;
-      const latestPlayerCount = Array.isArray(counts) && counts.length > 0 ? counts[counts.length - 1] : 0;
+      const latestPlayerCount =
+        Array.isArray(counts) && counts.length > 0 ? counts[counts.length - 1] : 0;
       if (typeof latestPlayerCount === 'number' && latestPlayerCount > max) {
         max = latestPlayerCount;
       }
@@ -63,49 +125,6 @@ export function RulesetAnalysisView() {
     return Math.min(100, Math.max(0, (sqrtVal / sqrtMax) * 100));
   };
 
-  const getPlayerCountParts = (counts?: number[]): PlayerCountParts | null => {
-    if (!Array.isArray(counts) || counts.length === 0) return null;
-    const oldest = counts[0];
-    if (counts.length === 1) {
-      return { oldest, diff: null };
-    }
-    const latest = counts[counts.length - 1];
-    return { oldest, diff: latest - oldest };
-  };
-
-  const renderPlayerCountDisplay = (parts: PlayerCountParts | null) => {
-    if (!parts) return null;
-    if (parts.diff === null) {
-      return <>{parts.oldest}</>;
-    }
-
-    const isPositive = parts.diff >= 0;
-    const sign = isPositive ? '+' : '-';
-    const deltaValue = Math.abs(parts.diff);
-    const deltaColor = isPositive ? '#16a34a' : '#dc2626';
-
-    return (
-      <>
-        {parts.oldest}{' '}
-        <span style={{ color: deltaColor, fontWeight: 600 }}>
-          {sign}
-          <span style={{ marginLeft: '0.12em' }}>{deltaValue}</span>
-        </span>
-      </>
-    );
-  };
-
-  const getColumnTooltip = (indexFromEnd: number, count: number) => {
-    const playerLabel = count === 1 ? 'player' : 'players';
-    if (indexFromEnd === 0) {
-      return `${count} active ${playerLabel} (latest update)`;
-    }
-    if (indexFromEnd === 1) {
-      return `${count} active ${playerLabel} (1 week older than latest update)`;
-    }
-    return `${count} active ${playerLabel} (${indexFromEnd} weeks older than latest update)`;
-  };
-
   const currentRuleset = rulesets.find((r) => r.id === activeTabId) || null;
   const currentMetrics = currentRuleset ? dataMap[currentRuleset.id] : null;
   const currentManifest = currentRuleset ? manifest[currentRuleset.id] : undefined;
@@ -113,7 +132,9 @@ export function RulesetAnalysisView() {
   const currentCounts = currentManifest?.player_counts;
   const visiblePlayerCounts = useMemo(() => {
     if (!Array.isArray(currentCounts) || currentCounts.length === 0) return [];
-    const validCounts = currentCounts.filter((c): c is number => typeof c === 'number' && !Number.isNaN(c));
+    const validCounts = currentCounts.filter(
+      (c): c is number => typeof c === 'number' && !Number.isNaN(c)
+    );
     return validCounts.slice(-4);
   }, [currentCounts]);
 
@@ -122,16 +143,20 @@ export function RulesetAnalysisView() {
     return Math.max(...visiblePlayerCounts, 1);
   }, [visiblePlayerCounts]);
 
-  const dateColor = useMemo(() => {
-    return getDateColor(currentManifest?.lastModified);
-  }, [currentManifest?.lastModified]);
+  const dateColor = useMemo(
+    () => getDateColor(currentManifest?.lastModified),
+    [currentManifest?.lastModified]
+  );
 
-  const relativeAge = useMemo(() => {
-    return formatRelativeAge(currentManifest?.lastModified);
-  }, [currentManifest?.lastModified]);
+  const relativeAge = useMemo(
+    () => formatRelativeAge(currentManifest?.lastModified),
+    [currentManifest?.lastModified]
+  );
 
   const comparisons = useMemo(() => {
-    if (!currentRuleset || !currentMetrics || currentMetrics.loading || currentMetrics.error) return [];
+    if (!currentRuleset || !currentMetrics || currentMetrics.loading || currentMetrics.error) {
+      return [];
+    }
 
     return rulesets
       .filter((r) => r.id !== currentRuleset.id)
@@ -166,7 +191,9 @@ export function RulesetAnalysisView() {
   }, [currentRuleset, currentMetrics, dataMap, rulesets, similarityFilter, manifest]);
 
   const uniqueWordsWithCounts = useMemo(() => {
-    if (!currentRuleset || !currentMetrics || currentMetrics.loading || currentMetrics.error) return [];
+    if (!currentRuleset || !currentMetrics || currentMetrics.loading || currentMetrics.error) {
+      return [];
+    }
 
     const otherWordsSet = new Set<string>();
     rulesets.forEach((r) => {
@@ -191,23 +218,10 @@ export function RulesetAnalysisView() {
     return uniqueList.sort((a, b) => b.count - a.count || a.word.localeCompare(b.word));
   }, [currentRuleset, currentMetrics, dataMap, rulesets]);
 
-  const extractNgrams = (content: string, n: number) => {
-    const tokens = content
-      .toLowerCase()
-      .replace(/[^\w\s]/g, '')
-      .split(/\s+/)
-      .filter((w) => w.length > 1 && !/\d/.test(w) && !w.startsWith('http'));
-
-    const counts = new Map<string, number>();
-    for (let i = 0; i <= tokens.length - n; i++) {
-      const ngram = tokens.slice(i, i + n).join(' ');
-      counts.set(ngram, (counts.get(ngram) || 0) + 1);
-    }
-    return counts;
-  };
-
   const topWords = useMemo(() => {
-    if (!currentRuleset || !currentMetrics || currentMetrics.loading || currentMetrics.error) return [];
+    if (!currentRuleset || !currentMetrics || currentMetrics.loading || currentMetrics.error) {
+      return [];
+    }
 
     const n = Math.max(1, phraseLength);
     const currentNgrams = extractNgrams(currentMetrics.content || '', n);
@@ -227,7 +241,9 @@ export function RulesetAnalysisView() {
     if (otherTotalNgrams === 0) return [];
 
     let currentTotalNgrams = 0;
-    currentNgrams.forEach((c) => (currentTotalNgrams += c));
+    currentNgrams.forEach((c) => {
+      currentTotalNgrams += c;
+    });
 
     const scoredList: { word: string; score: number; count: number }[] = [];
 
@@ -253,9 +269,10 @@ export function RulesetAnalysisView() {
     return scoredList.sort((a, b) => b.score - a.score).slice(0, 150);
   }, [currentRuleset, currentMetrics, dataMap, rulesets, phraseLength]);
 
-  const akaListWords = useMemo(() => {
-    return getDistinctTopWords(topWords, currentRuleset?.name || '', 4);
-  }, [topWords, currentRuleset]);
+  const akaListWords = useMemo(
+    () => getDistinctTopWords(topWords, currentRuleset?.name || '', 4),
+    [topWords, currentRuleset]
+  );
 
   const handleExportTs = () => {
     const templateRulesets = rulesets.filter((r) => r.category === 'Templates');
@@ -310,15 +327,11 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
   };
 
   const currentSizePct = getScaledSizePct(currentMetrics?.words || 0);
-
-  const sizeBarStyle: React.CSSProperties = {
-    backgroundColor: '#00b4d8',
-    backgroundImage: 'linear-gradient(to right, #0077b6, #00b4d8)',
-  };
-
   const showRulesetAge = currentRuleset?.category !== 'Templates' && Boolean(relativeAge);
   const showPlayerColumns = visiblePlayerCounts.length > 0;
-  const maxBarHeightPx = 48;
+  const activeSelectedPhrase = selectedTopWord
+    ? topWords.find((item) => item.word === selectedTopWord) || null
+    : null;
 
   return (
     <div className="layout-body">
@@ -329,9 +342,7 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
 
           return (
             <div key={category} className="nav-group">
-              <div className="group-label">
-                {category}
-              </div>
+              <div className="group-label">{category}</div>
               <div className="nav-list">
                 {items.map((ruleset, index) => {
                   const isActive = ruleset.id === activeTabId;
@@ -339,15 +350,29 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                   const metadata = manifest[ruleset.id];
                   const counts = metadata?.player_counts;
 
-                  const latestPlayers = !isTemplate && Array.isArray(counts) && counts.length > 0 ? counts[counts.length - 1] : null;
+                  const latestPlayers =
+                    !isTemplate && Array.isArray(counts) && counts.length > 0
+                      ? counts[counts.length - 1]
+                      : null;
                   const playerParts = !isTemplate ? getPlayerCountParts(counts) : null;
 
-                  const playersDisplay = playerParts !== null ? renderPlayerCountDisplay(playerParts) : (!isTemplate ? 'N/A' : null);
+                  const playersDisplay =
+                    playerParts !== null
+                      ? renderPlayerCountDisplay(playerParts)
+                      : !isTemplate
+                        ? 'N/A'
+                        : null;
                   const playerNum = latestPlayers !== null ? latestPlayers : 0;
                   const playerPct = Math.min(100, Math.max(6, (playerNum / maxPlayersCount) * 100));
 
                   const daysOld = metadata?.lastModified
-                    ? Math.max(0, Math.floor((Date.now() - new Date(metadata.lastModified).getTime()) / (1000 * 60 * 60 * 24)))
+                    ? Math.max(
+                        0,
+                        Math.floor(
+                          (Date.now() - new Date(metadata.lastModified).getTime()) /
+                            (1000 * 60 * 60 * 24)
+                        )
+                      )
                     : null;
 
                   const rankNumber = index + 1;
@@ -359,19 +384,13 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                       className={`nav-item ${isActive ? 'active' : ''}`}
                     >
                       {!isTemplateCategory ? (
-                        <span className="nav-rank-badge">
-                          #{rankNumber}
-                        </span>
+                        <span className="nav-rank-badge">#{rankNumber}</span>
                       ) : (
-                        <span className="nav-template-badge">
-                          📄
-                        </span>
+                        <span className="nav-template-badge">📄</span>
                       )}
 
                       <div className="nav-item-content">
-                        <span className="nav-item-name">
-                          {ruleset.name}
-                        </span>
+                        <span className="nav-item-name">{ruleset.name}</span>
 
                         {!isTemplate && (
                           <div className="nav-item-progress-track">
@@ -387,7 +406,11 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                         {!isTemplate && (
                           <span
                             className="nav-player-count"
-                            title={latestPlayers === null ? 'Active players unknown' : `${latestPlayers} Active Players (was ${counts![0]} approximately 4 weeks ago)`}
+                            title={
+                              latestPlayers === null
+                                ? 'Active players unknown'
+                                : `${latestPlayers} Active Players (was ${counts![0]} approximately 4 weeks ago)`
+                            }
                           >
                             {playersDisplay}
                           </span>
@@ -414,16 +437,17 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
         {!activeTabId || !currentRuleset ? (
           <div className="card welcome-card">
             <h2>Welcome to NomicHub</h2>
-            <p>Select any game from the sidebar to dive in. Try out <strong>Crypto Dice</strong> for a quick roll, or check out <strong>External Resources</strong> to explore further.</p>
+            <p>
+              Select any game from the sidebar to dive in. Try out <strong>Crypto Dice</strong> for a
+              quick roll, or check out <strong>External Resources</strong> to explore further.
+            </p>
           </div>
         ) : !currentMetrics || currentMetrics.loading ? (
           <p>Loading ruleset data...</p>
         ) : currentMetrics.error ? (
           <div className="card error-card">
             <h3 className="error-title">Error Loading {currentRuleset.name}</h3>
-            <p className="error-text">
-              {currentMetrics.error}
-            </p>
+            <p className="error-text">{currentMetrics.error}</p>
             <p className="error-footer-text">
               Sorry for the error. Please visit the new frontend on{' '}
               <a
@@ -457,14 +481,24 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                   <span className="template-badge">Template</span>
                 ) : (
                   currentRuleset.homeUrl !== '#' && (
-                    <a href={currentRuleset.homeUrl} target="_blank" rel="noreferrer" className="external-link">
+                    <a
+                      href={currentRuleset.homeUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="external-link"
+                    >
                       View Game ↗
                     </a>
                   )
                 )}
 
                 {currentRuleset.linkUrl !== '#' && (
-                  <a href={currentRuleset.linkUrl} target="_blank" rel="noreferrer" className="external-link">
+                  <a
+                    href={currentRuleset.linkUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="external-link"
+                  >
                     View Ruleset ↗
                   </a>
                 )}
@@ -485,20 +519,16 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                 {showPlayerColumns && (
                   <div className="status-badge-item">
                     <span className="status-label">Active players in last 4 weeks</span>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-end',
-                        gap: '10px',
-                        paddingTop: '6px',
-                      }}
-                    >
+                    <div className="player-bars-row">
                       {visiblePlayerCounts.map((count, idx) => {
                         const safeCount = Math.max(0, count);
                         const barHeightPx =
                           safeCount === 0
                             ? 4
-                            : Math.max(8, Math.round((safeCount / maxVisiblePlayerCount) * maxBarHeightPx));
+                            : Math.max(
+                                8,
+                                Math.round((safeCount / maxVisiblePlayerCount) * MAX_BAR_HEIGHT_PX)
+                              );
                         const indexFromEnd = visiblePlayerCounts.length - 1 - idx;
                         const tooltip = getColumnTooltip(indexFromEnd, count);
 
@@ -506,14 +536,7 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                           <div
                             key={`${idx}-${count}`}
                             title={tooltip}
-                            style={{
-                              display: 'flex',
-                              flexDirection: 'column',
-                              alignItems: 'center',
-                              justifyContent: 'flex-end',
-                              minWidth: '28px',
-                              cursor: 'help',
-                            }}
+                            className="player-bar-column"
                           >
                             <div
                               style={{
@@ -523,16 +546,7 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                                 borderRadius: '4px 4px 0 0',
                               }}
                             />
-                            <span
-                              style={{
-                                marginTop: '4px',
-                                fontSize: '12px',
-                                fontWeight: 600,
-                                lineHeight: 1.1,
-                              }}
-                            >
-                              {count}
-                            </span>
+                            <span className="last-changed-value">{count}</span>
                           </div>
                         );
                       })}
@@ -606,22 +620,21 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                 )}
               </div>
 
-              {selectedTopWord && (() => {
-                const activeItem = topWords.find((item) => item.word === selectedTopWord);
-                if (!activeItem) return null;
-                const detailText = `Appears ${activeItem.count} times. ${activeItem.score.toFixed(1)}x more frequent than in normalized ruleset.`;
-
-                return (
-                  <div className="help-text top-word-detail" title={detailText}>
-                    <span>
-                      <strong>{activeItem.word}:</strong> {detailText}
-                    </span>
-                    <button onClick={() => setSelectedTopWord(null)} className="close-detail-button">
-                      ✕
-                    </button>
-                  </div>
-                );
-              })()}
+              {activeSelectedPhrase && (
+                <div className="help-text top-word-detail">
+                  <span>
+                    <strong>{activeSelectedPhrase.word}:</strong> Appears {activeSelectedPhrase.count}{' '}
+                    times. {activeSelectedPhrase.score.toFixed(1)}x more frequent than in normalized
+                    ruleset.
+                  </span>
+                  <button
+                    onClick={() => setSelectedTopWord(null)}
+                    className="close-detail-button"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="metrics-grid">
@@ -631,10 +644,11 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                 <div className="progress-bar-track size-bar-track">
                   <div
                     className="progress-bar-fill size-bar-fill"
-                    style={{
-                      ...sizeBarStyle,
-                      '--progress-width': `${currentSizePct}%`,
-                    } as React.CSSProperties}
+                    style={
+                      {
+                        '--progress-width': `${currentSizePct}%`,
+                      } as React.CSSProperties
+                    }
                   />
                 </div>
               </div>
@@ -682,8 +696,14 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                               <span
                                 className="badge-game"
                                 style={{
-                                  color: indicatorColor !== 'inherit' ? indicatorColor : 'var(--text-secondary, #666)',
-                                  background: indicatorColor !== 'inherit' ? `${indicatorColor}15` : 'rgba(0,0,0,0.05)',
+                                  color:
+                                    indicatorColor !== 'inherit'
+                                      ? indicatorColor
+                                      : 'var(--text-secondary, #666)',
+                                  background:
+                                    indicatorColor !== 'inherit'
+                                      ? `${indicatorColor}15`
+                                      : 'rgba(0,0,0,0.05)',
                                   fontWeight: indicatorColor !== 'inherit' ? 600 : 400,
                                 }}
                               >
@@ -698,21 +718,28 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                           <div className="progress-bar-track">
                             <div
                               className="progress-bar-fill"
-                              style={{ '--progress-width': `${Math.min(100, Math.max(0, score))}%` } as React.CSSProperties}
+                              style={
+                                {
+                                  '--progress-width': `${Math.min(100, Math.max(0, score))}%`,
+                                } as React.CSSProperties
+                              }
                             />
                           </div>
                         )}
 
                         {score !== null && sizeText !== null && (
                           <div className="comparison-size-container">
-                            <div className="comparison-size">Size: {sizeText} ({otherWords.toLocaleString()} words)</div>
+                            <div className="comparison-size">
+                              Size: {sizeText} ({otherWords.toLocaleString()} words)
+                            </div>
                             <div className="progress-bar-track size-bar-track comparison-sub-track">
                               <div
                                 className="progress-bar-fill size-bar-fill"
-                                style={{
-                                  ...sizeBarStyle,
-                                  '--progress-width': `${otherSizePct}%`,
-                                } as React.CSSProperties}
+                                style={
+                                  {
+                                    '--progress-width': `${otherSizePct}%`,
+                                  } as React.CSSProperties
+                                }
                               />
                             </div>
                           </div>
@@ -721,7 +748,9 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                     );
                   })
                 ) : (
-                  <span className="empty-words-text">No matching rulesets found for this filter.</span>
+                  <span className="empty-words-text">
+                    No matching rulesets found for this filter.
+                  </span>
                 )}
               </div>
             </div>
@@ -759,7 +788,10 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
             </div>
 
             <div>
-              <button onClick={() => setShowRawText(!showRawText)} className="preview-toggle-button">
+              <button
+                onClick={() => setShowRawText(!showRawText)}
+                className="preview-toggle-button"
+              >
                 📄 {showRawText ? 'Hide' : 'Show'} Ruleset Preview
               </button>
 
@@ -770,7 +802,11 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
 
         {currentRuleset?.category === 'Templates' && (
           <div className="export-trigger-container">
-            <button onClick={handleExportTs} aria-label="Export" className="export-trigger-button">
+            <button
+              onClick={handleExportTs}
+              aria-label="Export"
+              className="export-trigger-button"
+            >
               .
             </button>
           </div>
