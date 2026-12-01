@@ -7,7 +7,6 @@ export interface RulesetConfig {
 
 export interface MetricData {
   words: number;
-  characters: number;
   content: string;
   wordSet: Set<string>;
   wordCounts: Map<string, number>;
@@ -143,7 +142,6 @@ export async function fetchMetrics(ruleset: RulesetConfig): Promise<Omit<MetricD
 
   return {
     words: text.trim() ? text.trim().split(/\s+/).length : 0,
-    characters: text.length,
     content: text,
     wordSet: new Set(tokens),
     wordCounts,

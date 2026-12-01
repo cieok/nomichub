@@ -287,7 +287,6 @@ export function RulesetAnalysisView() {
         content: metrics?.content || '',
         metrics: {
           words: metrics?.words || 0,
-          characters: metrics?.characters || 0,
           uniqueWordCount: metrics?.wordSet?.size || 0,
           wordSet: metrics?.wordSet ? Array.from(metrics.wordSet) : [],
           wordCounts: metrics?.wordCounts ? Object.fromEntries(metrics.wordCounts) : {},
@@ -304,7 +303,6 @@ export interface PrecomputedRuleset {
   content: string;
   metrics: {
     words: number;
-    characters: number;
     uniqueWordCount: number;
     wordSet: string[];
     wordCounts: Record<string, number>;

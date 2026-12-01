@@ -20,7 +20,6 @@ function buildPrecomputedState() {
   PRECOMPUTED_RULESETS.forEach((p) => {
     precomputedDataMap[p.id] = {
       words: p.metrics.words,
-      characters: p.metrics.characters,
       content: p.content,
       wordSet: new Set(p.metrics.wordSet),
       wordCounts: new Map(Object.entries(p.metrics.wordCounts)),
@@ -52,7 +51,6 @@ export function useRulesetData() {
       if (!initialMap[r.id]) {
         initialMap[r.id] = {
           words: 0,
-          characters: 0,
           content: '',
           wordSet: new Set(),
           wordCounts: new Map(),
@@ -113,7 +111,6 @@ export function useRulesetData() {
             id,
             {
               words: 0,
-              characters: 0,
               content: '',
               wordSet: new Set(),
               wordCounts: new Map(),
