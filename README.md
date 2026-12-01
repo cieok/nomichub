@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# NomicHub
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A hub for finding Nomic games and information about them.
 
-Currently, two official plugins are available:
+**[Visit NomicHub](https://www.intronomic.workers.dev/)**
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## What Is Nomic?
 
-## React Compiler
+Nomic is a self-modifying game where changing the rules is a move in the game itself. Players propose and adopt rule changes, play according to the rules in effect at that moment, and watch the ruleset evolve over time.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+You only need to understand the basic idea of Nomic to get started. If you want to read more about the concept and history of the game, check out:
+* [Nomic on Wikipedia](https://en.wikipedia.org/wiki/Nomic)
+* [Nomic Wiki (Fandom)](https://nomic.fandom.com/wiki/Nomic)
 
-## Expanding the Oxlint configuration
+## Games
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
+All information about the games is available on the **[NomicHub website](https://www.intronomic.workers.dev/)**.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+## Contact
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Want to talk about the code or about Nomic?
+* **GitHub:** Open an issue or reach out directly in this repository.
+* **Discord:** Join the community using the Discord link on the [website](https://www.intronomic.workers.dev/).
