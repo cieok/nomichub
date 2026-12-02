@@ -46,6 +46,21 @@ const getLatestPlayerCount = (counts?: number[]): number | null => {
   return typeof latest === 'number' && !Number.isNaN(latest) ? latest : null;
 };
 
+const getWeightedPlayerScore = (counts?: number[]): number | null => {
+  if (!Array.isArray(counts) || counts.length === 0) return null;
+
+  const validCounts = counts.filter(
+    (c): c is number => typeof c === 'number' && !Number.isNaN(c)
+  );
+  if (validCounts.length === 0) return null;
+
+  const oldest = validCounts[0];
+  const latest = validCounts[validCounts.length - 1];
+
+  // When only a single count exists, treat latest and oldest as equal (2 * latest - latest = latest)
+  return 2 * latest - oldest;
+};
+
 const renderPlayerCountDisplay = (parts: PlayerCountParts | null) => {
   if (!parts) return null;
   if (parts.diff === null) {
@@ -91,9 +106,9 @@ export function RulesetSidebar({
         lastModified: data.lastModified,
       }))
       .sort((a, b) => {
-        const aPlayers = getLatestPlayerCount(a.player_counts) ?? -1;
-        const bPlayers = getLatestPlayerCount(b.player_counts) ?? -1;
-        return bPlayers - aPlayers || a.name.localeCompare(b.name);
+        const aScore = getWeightedPlayerScore(a.player_counts) ?? -Infinity;
+        const bScore = getWeightedPlayerScore(b.player_counts) ?? -Infinity;
+        return bScore - aScore || a.name.localeCompare(b.name);
       });
   }, [manifest, nameById]);
 
