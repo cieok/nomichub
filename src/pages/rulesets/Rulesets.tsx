@@ -291,15 +291,6 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
 
             {(showRulesetAge || showPlayerColumns) && (
               <div className="game-status-banner">
-                {showRulesetAge && (
-                  <div className="status-badge-item">
-                    <span className="status-label">Ruleset Age</span>
-                    <span className="status-value" style={{ color: dateColor }}>
-                      🗓️ {relativeAge}
-                    </span>
-                  </div>
-                )}
-
                 {showPlayerColumns && (
                   <div className="status-badge-item">
                     <span className="status-label">Active players in last 4 weeks</span>
@@ -335,6 +326,15 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
                         );
                       })}
                     </div>
+                  </div>
+                )}
+
+                {showRulesetAge && (
+                  <div className="status-badge-item">
+                    <span className="status-label">Ruleset Age</span>
+                    <span className="status-value" style={{ color: dateColor }}>
+                      🗓️ {relativeAge}
+                    </span>
                   </div>
                 )}
               </div>
