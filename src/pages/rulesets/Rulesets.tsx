@@ -288,7 +288,6 @@ export function RulesetAnalysisView() {
         metrics: {
           words: metrics?.words || 0,
           uniqueWordCount: metrics?.wordSet?.size || 0,
-          wordSet: metrics?.wordSet ? Array.from(metrics.wordSet) : [],
           wordCounts: metrics?.wordCounts ? Object.fromEntries(metrics.wordCounts) : {},
         },
       };
@@ -304,7 +303,6 @@ export interface PrecomputedRuleset {
   metrics: {
     words: number;
     uniqueWordCount: number;
-    wordSet: string[];
     wordCounts: Record<string, number>;
   };
 }
@@ -805,7 +803,7 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
               aria-label="Export"
               className="export-trigger-button"
             >
-              .
+             Export Precomputed Templates.ts 
             </button>
           </div>
         )}

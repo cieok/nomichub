@@ -18,11 +18,13 @@ function buildPrecomputedState() {
 
   const precomputedDataMap: Record<string, MetricData> = {};
   PRECOMPUTED_RULESETS.forEach((p) => {
+    const wordCounts = new Map<string, number>(Object.entries(p.metrics.wordCounts));
+
     precomputedDataMap[p.id] = {
       words: p.metrics.words,
       content: p.content,
-      wordSet: new Set(p.metrics.wordSet),
-      wordCounts: new Map(Object.entries(p.metrics.wordCounts)),
+      wordSet: new Set(wordCounts.keys()),
+      wordCounts,
       loading: false,
       error: null,
     };
@@ -97,7 +99,6 @@ export function useRulesetData() {
 
           const lines = rawText.trim().split('\n');
           const linkUrl = lines[0] ? lines[0].trim() : '#';
-
 
           importedRulesets.push({
             id,
