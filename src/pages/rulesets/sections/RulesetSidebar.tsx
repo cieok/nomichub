@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { INITIAL_RULESETS } from './rulesetAnalysis';
-import { PRECOMPUTED_RULESETS } from './precomputedTemplates';
+import { PRECOMPUTED_RULESETS } from './precomputing/precomputedTemplates';
 
 interface PlayerCountParts {
   oldest: number;

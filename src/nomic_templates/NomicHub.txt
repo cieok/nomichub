@@ -1,2 +1,0 @@
-https://nomic.fandom.com/api.php?action=query&titles=NomicHub_template&prop=revisions&rvprop=content&rvslots=main&format=json
-Any player can create a new nomic game at any time.

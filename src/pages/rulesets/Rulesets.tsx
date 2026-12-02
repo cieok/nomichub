@@ -10,6 +10,7 @@ import { RulesetSidebar } from './sections/RulesetSidebar';
 import { getDateColor, formatRelativeAge } from '../../utils/dateUtils';
 import { useRulesetData } from './sections/useRulesetData';
 import { useManifest } from '../../useManifest';
+import { ExportTemplatesButton } from './sections/precomputing/ExportTemplatesButton';
 
 const MAX_BAR_HEIGHT_PX = 48;
 
@@ -156,54 +157,6 @@ export function RulesetAnalysisView() {
     () => getDistinctTopWords(topPhrases, currentRuleset?.name || '', 4),
     [topPhrases, currentRuleset]
   );
-
-  const handleExportTs = () => {
-    const templateRulesets = rulesets.filter((r) => r.category === 'Templates');
-
-    const exportData = templateRulesets.map((r) => {
-      const metrics = dataMap[r.id];
-      return {
-        id: r.id,
-        name: r.name,
-        linkUrl: r.linkUrl,
-        homeUrl: r.homeUrl,
-        content: metrics?.content || '',
-        metrics: {
-          words: metrics?.words || 0,
-          uniqueWordCount: metrics?.wordSet?.size || 0,
-          wordCounts: metrics?.wordCounts ? Object.fromEntries(metrics.wordCounts) : {},
-        },
-      };
-    });
-
-    const tsContent = `// Auto-generated precomputed template ruleset data
-export interface PrecomputedRuleset {
-  id: string;
-  name: string;
-  linkUrl: string;
-  homeUrl: string;
-  content: string;
-  metrics: {
-    words: number;
-    uniqueWordCount: number;
-    wordCounts: Record<string, number>;
-  };
-}
-
-export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(exportData, null, 2)};
-`;
-
-    const blob = new Blob([tsContent], { type: 'text/typescript' });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'precomputedTemplates.ts';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
 
   const currentSizePct = getScaledSizePct(currentMetrics?.words || 0);
   const showRulesetAge = currentRuleset?.category !== 'Templates' && Boolean(relativeAge);
@@ -511,17 +464,7 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
           </div>
         )}
 
-        {currentRuleset?.category === 'Templates' && (
-          <div className="export-trigger-container">
-            <button
-              onClick={handleExportTs}
-              aria-label="Export"
-              className="export-trigger-button"
-            >
-             Export Precomputed Templates.ts 
-            </button>
-          </div>
-        )}
+        <ExportTemplatesButton />
       </main>
     </div>
   );

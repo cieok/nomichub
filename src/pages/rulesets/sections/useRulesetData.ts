@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { MetricData, RulesetConfig } from './rulesetAnalysis';
 import { INITIAL_RULESETS, fetchMetrics } from './rulesetAnalysis';
-import { PRECOMPUTED_RULESETS } from './precomputedTemplates';
+import { PRECOMPUTED_RULESETS } from './precomputing/precomputedTemplates';
 
 export interface CategorizedRulesetConfig extends RulesetConfig {
   category: 'Templates' | 'Games';
