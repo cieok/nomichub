@@ -6,48 +6,12 @@ import {
   getDistinctTopWords,
 } from './sections/rulesetAnalysis';
 import { TopPhrasesSection } from './sections/TopPhrasesSection';
+import { RulesetSidebar } from './sections/RulesetSidebar';
 import { getDateColor, formatRelativeAge } from '../../utils/dateUtils';
 import { useRulesetData } from './sections/useRulesetData';
 import { useManifest } from '../../useManifest';
 
-interface PlayerCountParts {
-  oldest: number;
-  diff: number | null;
-}
-
 const MAX_BAR_HEIGHT_PX = 48;
-
-const getPlayerCountParts = (counts?: number[]): PlayerCountParts | null => {
-  if (!Array.isArray(counts) || counts.length === 0) return null;
-  const oldest = counts[0];
-  if (counts.length === 1) {
-    return { oldest, diff: null };
-  }
-  const latest = counts[counts.length - 1];
-  return { oldest, diff: latest - oldest };
-};
-
-const renderPlayerCountDisplay = (parts: PlayerCountParts | null) => {
-  if (!parts) return null;
-  if (parts.diff === null) {
-    return <>{parts.oldest}</>;
-  }
-
-  const isPositive = parts.diff >= 0;
-  const sign = isPositive ? '+' : '-';
-  const deltaValue = Math.abs(parts.diff);
-  const deltaColor = isPositive ? '#16a34a' : '#dc2626';
-
-  return (
-    <>
-      {parts.oldest}{' '}
-      <span style={{ color: deltaColor, fontWeight: 600 }}>
-        {sign}
-        <span style={{ marginLeft: '0.12em' }}>{deltaValue}</span>
-      </span>
-    </>
-  );
-};
 
 const getColumnTooltip = (indexFromEnd: number, count: number) => {
   const playerLabel = count === 1 ? 'player' : 'players';
@@ -77,14 +41,6 @@ export function RulesetAnalysisView() {
     []
   );
 
-  const groupedRulesets = useMemo(
-    () => ({
-      Games: rulesets.filter((r) => r.category === 'Games'),
-      Templates: rulesets.filter((r) => r.category === 'Templates'),
-    }),
-    [rulesets]
-  );
-
   const maxRulesetWords = useMemo(() => {
     let max = 0;
     rulesets.forEach((r) => {
@@ -95,19 +51,6 @@ export function RulesetAnalysisView() {
     });
     return max || 1;
   }, [rulesets, dataMap]);
-
-  const maxPlayersCount = useMemo(() => {
-    let max = 0;
-    rulesets.forEach((r) => {
-      const counts = manifest[r.id]?.player_counts;
-      const latestPlayerCount =
-        Array.isArray(counts) && counts.length > 0 ? counts[counts.length - 1] : 0;
-      if (typeof latestPlayerCount === 'number' && latestPlayerCount > max) {
-        max = latestPlayerCount;
-      }
-    });
-    return max || 1;
-  }, [rulesets, manifest]);
 
   const getScaledSizePct = (words: number) => {
     if (!words || words <= 0) return 0;
@@ -268,103 +211,11 @@ export const PRECOMPUTED_RULESETS: PrecomputedRuleset[] = ${JSON.stringify(expor
 
   return (
     <div className="layout-body">
-      <aside className="sidebar-nav">
-        {Object.entries(groupedRulesets).map(([category, items]) => {
-          if (items.length === 0) return null;
-          const isTemplateCategory = category === 'Templates';
-
-          return (
-            <div key={category} className="nav-group">
-              <div className="group-label">{category}</div>
-              <div className="nav-list">
-                {items.map((ruleset, index) => {
-                  const isActive = ruleset.id === activeTabId;
-                  const isTemplate = ruleset.category === 'Templates';
-                  const metadata = manifest[ruleset.id];
-                  const counts = metadata?.player_counts;
-
-                  const latestPlayers =
-                    !isTemplate && Array.isArray(counts) && counts.length > 0
-                      ? counts[counts.length - 1]
-                      : null;
-                  const playerParts = !isTemplate ? getPlayerCountParts(counts) : null;
-
-                  const playersDisplay =
-                    playerParts !== null
-                      ? renderPlayerCountDisplay(playerParts)
-                      : !isTemplate
-                        ? 'N/A'
-                        : null;
-                  const playerNum = latestPlayers !== null ? latestPlayers : 0;
-                  const playerPct = Math.min(100, Math.max(6, (playerNum / maxPlayersCount) * 100));
-
-                  const daysOld = metadata?.lastModified
-                    ? Math.max(
-                        0,
-                        Math.floor(
-                          (Date.now() - new Date(metadata.lastModified).getTime()) /
-                            (1000 * 60 * 60 * 24)
-                        )
-                      )
-                    : null;
-
-                  const rankNumber = index + 1;
-
-                  return (
-                    <button
-                      key={ruleset.id}
-                      onClick={() => setActiveTabId(ruleset.id)}
-                      className={`nav-item ${isActive ? 'active' : ''}`}
-                    >
-                      {!isTemplateCategory ? (
-                        <span className="nav-rank-badge">#{rankNumber}</span>
-                      ) : (
-                        <span className="nav-template-badge">📄</span>
-                      )}
-
-                      <div className="nav-item-content">
-                        <span className="nav-item-name">{ruleset.name}</span>
-
-                        {!isTemplate && (
-                          <div className="nav-item-progress-track">
-                            <div
-                              className="nav-item-progress-fill"
-                              style={{ width: `${playerPct}%` }}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="nav-item-meta">
-                        {!isTemplate && (
-                          <span
-                            className="nav-player-count"
-                            title={
-                              latestPlayers === null
-                                ? 'Active players unknown'
-                                : `${latestPlayers} Active Players (was ${counts![0]} approximately 4 weeks ago)`
-                            }
-                          >
-                            {playersDisplay}
-                          </span>
-                        )}
-                        {daysOld !== null && (
-                          <span
-                            className="nav-days-old"
-                            title={`Ruleset age: ${daysOld} days old`}
-                          >
-                            {daysOld}d
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </aside>
+      <RulesetSidebar
+        manifest={manifest}
+        activeTabId={activeTabId}
+        onSelectRuleset={setActiveTabId}
+      />
 
       <main className="main-content">
         {!activeTabId || !currentRuleset ? (
