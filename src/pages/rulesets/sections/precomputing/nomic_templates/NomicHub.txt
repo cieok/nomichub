@@ -1,4 +1,4 @@
 nomichub
 https://www.intronomic.workers.dev/nomichub_ruleset_template.txt
 https://www.intronomic.workers.dev
-Any player can create a new nomic game at any time.
+Any player can create a new nomic-like game at any time.
